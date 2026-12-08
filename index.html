@@ -106,6 +106,8 @@ dt{color:var(--muted)} dd{margin:0}
 .chip{font:500 13px var(--font-body);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer;margin:2px 2px 2px 0}
 .chip:hover{border-color:var(--accent)}
 .links{display:grid;gap:4px;font-size:14px}
+.wd{display:grid;gap:4px;font-size:14px}.wd a{color:var(--accent,#c0392b);text-decoration:underline;text-underline-offset:2px}.wd .via{color:var(--muted);font-size:12px}
+
 code{font:500 12.5px var(--font-mono);color:var(--accent)}
 pre{margin:.5rem 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font:400 12.5px/1.55 var(--font-mono);overflow:auto;max-height:60vh;tab-size:4}
 .t-kw{color:#8ea0ff} .t-str{color:var(--accent)} .t-iri{color:var(--muted)} .t-pn{color:#9fe3d8}
@@ -306,6 +308,33 @@ Object.keys(TTN).forEach(id=>{
   TT[id]={rows,multi};
   add({id,kind:'ttype',cc:'tt',tt:id,day:Math.min.apply(null,rows.map(g=>g.n)),label:TTN[id].l,x:multi?X.tt:X.cls,y,geom:{t:'r',hw,hh},rdfType:'rdfs:Class',note:TTN[id].n});
 });
+
+// Wikidata references. q = item id, m = how our node relates to it: exact / close (SKOS), same (owl:sameAs), type (our individual is an instance of it).
+// Nodes without an entry (Calling, Piping, Musical activity) had no Wikidata item I could verify, so they carry no link.
+const WD={
+ Partridge:{q:'Q732775',l:'partridge',m:'exact'}, TurtleDove:{q:'Q168514',l:'European turtle dove',m:'close'},
+ FrenchHen:{q:'Q780',l:'chicken',m:'close'}, CallingBird:{q:'Q25234',l:'Common Blackbird',m:'close'},
+ Ring:{q:'Q46847',l:'ring',m:'exact'}, Goose:{q:'Q16529344',l:'goose',m:'exact'}, Swan:{q:'Q34384',l:'swan',m:'exact'},
+ Maid:{q:'Q1934482',l:'milkmaid',m:'close'}, Lady:{q:'Q1378024',l:'lady',m:'exact'}, Lord:{q:'Q12552047',l:'lord',m:'exact'},
+ Piper:{q:'Q21550382',l:'bagpiper',m:'close'}, Drummer:{q:'Q386854',l:'drummer',m:'exact'},
+ Bird:{q:'Q5113',l:'bird',m:'exact'}, Person:{q:'Q5',l:'human',m:'close'}, Jewellery:{q:'Q2142903',l:'jewelry',m:'exact'},
+ Plant:{q:'Q756',l:'plant',m:'exact'}, Country:{q:'Q6256',l:'country',m:'exact'}, Material:{q:'Q214609',l:'material',m:'exact'},
+ Produce:{q:'Q1913301',l:'produce',m:'exact'}, Animal:{q:'Q729',l:'animal',m:'exact'}, Activity:{q:'Q1914636',l:'activity',m:'exact'},
+ devotion:{q:'Q11572062',l:'devotion',m:'close'}, france:{q:'Q142',l:'France',m:'same'}, gold:{q:'Q897',l:'gold',m:'same'},
+ swimming:{q:'Q6388',l:'swimming',m:'close'}, water:{q:'Q283',l:'water',m:'same'}, ladiesDance:{q:'Q11639',l:'dance',m:'close'}
+};
+// Concepts behind the numbered own-things (tree1, cow1, egg1 ...). The individual is an instance of the concept.
+const WDEACH={
+ tree:{q:'Q434',l:'Pyrus (pear tree)'}, cow:{q:'Q11748378',l:'cow'}, egg:{q:'Q110611223',l:'goose egg'},
+ leap:{q:'Q1151752',l:'jumping'}, drumming:{q:'Q2238277',l:'drumming'}
+};
+nodes.forEach(n=>{
+  if(WD[n.id]&&n.kind!=='inst')n.wd=WD[n.id];
+  else if(n.kind==='thing'&&n.g&&WDEACH[n.g.rel.pre])n.wd=Object.assign({m:'type'},WDEACH[n.g.rel.pre]);
+});
+const wdIri=w=>'https://www.wikidata.org/wiki/'+w.q;
+const wpIri=w=>'https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/'+w.q;
+const wdFor=n=>n.wd||(n.kind==='inst'&&byId[n.g.cls]&&byId[n.g.cls].wd)||null;
 // Triples between nodes. 'a' links an individual to its class node.
 S.forEach(g=>{
   const n=g.n;
@@ -569,6 +598,13 @@ var renderInspect=function(){
   else if(n.kind==='super'){const cs=n.children.filter(c=>vis(c,N));f+=dt('Classes',chips(cs.map(c=>c.id)))+dt('Individuals',nInst(cs.map(c=>c.g)))+dt('Gifts, repeats counted',sum(cs.map(c=>c.g)));}
   else if(n.kind==='bar')f+=dt('Events so far',N)+dt('Role',n.id==='TrueLove'?'<code>xmas:giver</code>':'<code>xmas:recipient</code>');
   if(f)h+='<h3>Facts</h3><dl>'+f+'</dl>';
+  const W=wdFor(n);
+  if(W){const via=n.kind==='inst'?' <span class="via">(through its class)</span>':'';
+    h+='<h3>On the web</h3><div class="wd"><div>Wikidata: <a href="'+wdIri(W)+'" target="_blank" rel="noopener">'+esc(W.l)+' ('+W.q+') \u2197</a>'+via+'</div>'+
+       '<div>Wikipedia: <a href="'+wpIri(W)+'" target="_blank" rel="noopener">English article \u2197</a></div>'+
+       '<div class="via">'+({exact:'Exact match',close:'Close match, not identical',same:'Same individual',type:'Each one is an instance of this'})[W.m||'type']+'</div></div>';}
+  else if(n.kind!=='day'&&n.kind!=='event'&&n.kind!=='bar'&&n.kind!=='inst'&&n.kind!=='super'&&n.kind!=='class'&&!n.wd&&(n.kind==='thing'||n.kind==='pill'||n.kind==='ttype'))
+    h+='<h3>On the web</h3><p class="fine">No Wikidata item verified for this one.</p>';
   const o=outs(n.id,N),i=ins(n.id,N);
   h+='<h3>Links</h3><div class="links">';
   const grp=(list,dir)=>{const m={},ord=[];list.forEach(t=>{const key=t[1],other=dir?t[0]:t[2];if(!m[key]){m[key]=[];ord.push(key);}m[key].push(other);});
@@ -582,12 +618,14 @@ document.querySelector('.panel').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-id]');if(b&&byId[b.dataset.id]){if(!vis(byId[b.dataset.id],state.day))setDay(12);select(b.dataset.id);}
 });
 
-const PFX=['xmas <https://example.org/twelve-days/>','rdfs <http://www.w3.org/2000/01/rdf-schema#>','skos <http://www.w3.org/2004/02/skos/core#>','xsd <http://www.w3.org/2001/XMLSchema#>'];
+const PFX=['xmas <https://example.org/twelve-days/>','rdfs <http://www.w3.org/2000/01/rdf-schema#>','skos <http://www.w3.org/2004/02/skos/core#>','xsd <http://www.w3.org/2001/XMLSchema#>','owl <http://www.w3.org/2002/07/owl#>','wd <http://www.wikidata.org/entity/>'];
 function stanza(n,N){
-  const lines=[['a',n.rdfType],['rdfs:label','"'+n.label+'"@en']].concat(n.props||[]);
+  const W=n.wd,typed=W&&W.m==='type';
+  const lines=[['a',n.rdfType+(typed?', wd:'+W.q:'')],['rdfs:label','"'+n.label+'"@en']].concat(n.props||[]);
   const m={},ord=[];
   T.forEach(t=>{if(t[0]!==n.id||t[1]==='a'||!vis(byId[t[2]],N))return;if(!m[t[1]]){m[t[1]]=[];ord.push(t[1]);}m[t[1]].push('xmas:'+t[2]);});
   ord.forEach(p=>{const L=m[p],parts=[];for(let k=0;k<L.length;k+=4)parts.push(L.slice(k,k+4).join(', '));lines.push([p,parts.join(',\n            ')]);});
+  if(W&&!typed)lines.push([W.m==='same'?'owl:sameAs':W.m==='exact'?'skos:exactMatch':'skos:closeMatch','wd:'+W.q]);
   return lines.map((x,k)=>{const end=k===lines.length-1?' .':' ;';return k?'    '+x[0]+' '+x[1]+end:'xmas:'+n.id+' a '+x[1]+end;}).join('\n');
 }
 function turtleText(N){
@@ -599,7 +637,7 @@ function turtleText(N){
   return s;
 }
 function hlTtl(s){
-  return esc(s).replace(/(@prefix)|(&quot;.*?&quot;(?:@en|\^\^xsd:\w+)?)|(&lt;.*?&gt;)|\b((?:xmas|rdfs|skos|xsd):[\w-]+)|(\s)(a)(?=\s)|(#.*)/g,
+  return esc(s).replace(/(@prefix)|(&quot;.*?&quot;(?:@en|\^\^xsd:\w+)?)|(&lt;.*?&gt;)|\b((?:xmas|rdfs|skos|xsd|owl|wd):[\w-]+)|(\s)(a)(?=\s)|(#.*)/g,
     (m,kw,str,iri,pn_,sp,a,cm)=>kw?'<span class="t-kw">'+kw+'</span>':str?'<span class="t-str">'+str+'</span>':iri?'<span class="t-iri">'+iri+'</span>':pn_?'<span class="t-pn">'+pn_+'</span>':cm?'<span class="t-iri">'+cm+'</span>':sp+'<span class="t-kw">a</span>');
 }
 function renderTurtle(){
