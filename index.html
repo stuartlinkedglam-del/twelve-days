@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve Days, Linked</title>
+<meta name="description" content="The Twelve Days of Christmas as a small, explorable knowledge graph, day by day.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon fill='%23f4c95d' points='16,2 19.5,11.1 29.3,11.7 21.7,17.9 24.2,27.3 16,22 7.8,27.3 10.3,17.9 2.7,11.7 12.5,11.1'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1222; --surface:#121c33; --surface-2:#1a2745; --line:#27375c;
+  --fg:#e9eefb; --muted:#97a5c4; --accent:#f4c95d;
+  --c-bird:#6fd3c4; --c-person:#ff8f9c; --c-jewel:#f4c95d; --c-day:#9aa9ff; --c-event:#cfd7f5; --c-tl:#ff9bb0; --c-me:#7fe0c8;
+  --t-tree:#a5d96f; --t-concept:#c9a7ff; --t-place:#ffb86b; --t-material:#f4c95d; --t-activity:#8fb8ff; --t-instrument:#7fd1ff; --t-music:#c9a7ff; --t-country:#ffb86b; --t-produce:#a5d96f; --t-animal:#ff9f7a; --t-plant:#6fd99a;
+  --hull:#0e1830; --e-succ:#8ea0ff; --e-has:#aebbe0; --e-giver:#ff9bb0; --e-recipient:#7fe0c8; --e-gave:#d3dcf3; --e-member:#6a7ba3; --e-sub:#b79cff; --e-det:#e3b06b;
+  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.55 var(--font-body);
+  background-image:radial-gradient(900px 420px at 70% -80px,#17264b 0%,rgba(11,18,34,0) 70%);background-repeat:no-repeat}
+.wrap{max-width:1360px;margin:0 auto;padding-inline:clamp(16px,3vw,36px)}
+header.top{padding-block:clamp(24px,5vw,48px) 8px}
+h1{font:700 clamp(2.1rem,5.5vw,3.6rem)/1.02 var(--font-display);letter-spacing:-.02em;margin:0 0 .6rem;text-wrap:balance}
+h1 span{color:var(--accent)}
+.lede{max-width:66ch;color:var(--muted);margin:0;font-size:1.05rem}
+.layout{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);padding-block:20px 40px}
+@media(min-width:1000px){.layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+  .panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.stage,.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.stage{overflow:hidden}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.btn{font:600 14px var(--font-body);color:var(--bg);background:var(--accent);border:0;border-radius:999px;padding:8px 18px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);padding:6px 14px}
+.btn:hover{filter:brightness(1.1)}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,.row:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.dayread{font:600 14px var(--font-body);min-width:10ch;font-variant-numeric:tabular-nums}
+#day{flex:1 1 180px;min-width:140px;accent-color:var(--accent)}
+.graph-scroll{overflow-x:auto}
+svg#graph{display:block;width:100%;min-width:880px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);align-items:center}
+.legend li{display:flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:50%;display:inline-block}
+.sw.ring{background:transparent;border:2px solid}
+.ln{width:20px;height:0;border-top:2px solid;display:inline-block}
+.ln.dash{border-top-style:dashed}
+.legend li.hint{display:block;flex:1 1 100%;margin-left:0;line-height:1.7}
+.colhead{font:600 11px var(--font-body);letter-spacing:.14em;fill:var(--muted);text-transform:uppercase}
+.agenthead{font:700 13px var(--font-body);text-anchor:middle}
+.edge{fill:none;stroke-width:1.6;transition:opacity .35s,stroke-width .2s}
+.edge.succ{stroke:var(--e-succ);stroke-width:2.2} .edge.has{stroke:var(--e-has)}
+.edge.giver{stroke:var(--e-giver)} .edge.recipient{stroke:var(--e-recipient)}
+.edge.gave{stroke:var(--e-gave);stroke-width:1.8}
+.edge.member{stroke:var(--e-member);stroke-dasharray:4 4} .edge.sub{stroke:var(--e-sub);stroke-dasharray:4 4}
+.edge.det{stroke:var(--e-det);stroke-dasharray:2 3;stroke-width:2}
+.edge.hot{stroke-width:3.2}
+.focus .edge:not(.hot){opacity:.15}
+.edge.off{opacity:.04!important}
+.mk-succ{fill:var(--e-succ)} .mk-has{fill:var(--e-has)} .mk-giver{fill:var(--e-giver)} .mk-recipient{fill:var(--e-recipient)}
+.mk-gave{fill:var(--e-gave)} .mk-member{fill:var(--e-member)} .mk-sub{fill:var(--e-sub)} .mk-det{fill:var(--e-det)}
+.elabel{font:500 12px var(--font-mono);fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;text-anchor:middle;opacity:0;pointer-events:none}
+.elabel.show{opacity:1}
+.node{cursor:pointer;transition:opacity .35s;outline:none;touch-action:none}
+.node.off{opacity:.1;pointer-events:none}
+.node .shape{stroke:var(--bg);stroke-width:2}
+.fam-Bird .shape{fill:var(--c-bird)} .fam-Person .shape{fill:var(--c-person)} .fam-Jewellery .shape{fill:var(--c-jewel)}
+.c-Day .shape{fill:var(--c-day)} .c-Event .shape{fill:var(--c-event)}
+.k-bar .shape{fill:var(--surface-2);stroke-width:2}
+.c-TL .shape{stroke:var(--c-tl)} .c-Me .shape{stroke:var(--c-me)}
+.k-super .shape{stroke:var(--fg);stroke-width:1.5}
+.k-detail .shape{fill:var(--surface-2);stroke-width:2}
+.d-Tree .shape{stroke:var(--t-tree)} .d-Concept .shape{stroke:var(--t-concept)} .d-Place .shape{stroke:var(--t-place)}
+.d-Material .shape{stroke:var(--t-material)} .d-Activity .shape{stroke:var(--t-activity)} .d-Instrument .shape{stroke:var(--t-instrument)}
+.node:hover .shape,.node:focus-visible .shape{stroke:var(--fg)}
+.node.sel .shape{stroke:var(--fg);stroke-width:4}
+.node.hl .shape{stroke:var(--accent);stroke-width:5}
+.ntxt{font:700 13px var(--font-body);fill:var(--bg);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.etxt{font:700 11px var(--font-body);fill:var(--bg);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dtxt{font:600 13px var(--font-body);fill:var(--bg);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dtxt .dd{font:500 11px var(--font-body);opacity:.8}
+.dlabel{font:500 12.5px var(--font-body);fill:var(--fg);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.glabel{font:500 14px var(--font-body);fill:var(--fg);pointer-events:none}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tab{flex:1;font:600 14px var(--font-body);color:var(--muted);background:transparent;border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--surface-2);color:var(--accent)}
+.pane{padding:16px;min-width:0}
+.pane h2{font:700 1.35rem/1.15 var(--font-display);margin:0 0 .3rem}
+.pane h3{font:600 .8rem var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:1.1rem 0 .4rem}
+.kind{margin:0 0 .6rem;color:var(--muted);font-size:13px}
+.note{margin:.5rem 0}
+.stats{display:flex;gap:18px;margin:.6rem 0;color:var(--muted);font-size:14px}
+.stats b{display:block;color:var(--fg);font:700 1.5rem var(--font-display)}
+.giftlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.row{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;font:400 15px var(--font-body);color:var(--fg);background:transparent;border:0;border-radius:6px;padding:4px 6px;cursor:pointer}
+.row:hover{background:var(--surface-2)}
+.row b{min-width:2ch;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.row i{color:var(--muted);font-style:normal;font-size:13px}
+.tag{margin-left:auto;font:600 11px var(--font-body);color:var(--bg);background:var(--accent);border-radius:999px;padding:1px 8px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+dt{color:var(--muted)} dd{margin:0}
+.chip{font:500 13px var(--font-body);color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer;margin:2px 2px 2px 0}
+.chip:hover{border-color:var(--accent)}
+.links{display:grid;gap:4px;font-size:14px}
+code{font:500 12.5px var(--font-mono);color:var(--accent)}
+pre{margin:.5rem 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font:400 12.5px/1.55 var(--font-mono);overflow:auto;max-height:60vh;tab-size:4}
+.t-kw{color:#8ea0ff} .t-str{color:var(--accent)} .t-iri{color:var(--muted)} .t-pn{color:#9fe3d8}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.qs{display:grid;gap:6px;margin:0 0 6px}
+.qs .chip{text-align:left;border-radius:10px;padding:7px 12px;font-size:14px}
+.answer{font:700 1.15rem var(--font-display);margin:.6rem 0 .2rem}
+.fine{color:var(--muted);font-size:13px}
+footer{padding:0 0 40px;color:var(--muted);font-size:13px;max-width:80ch}
+
+.hull{fill:var(--hull);stroke:var(--line);stroke-width:1;cursor:pointer;transition:stroke .2s}
+.hullg{transition:opacity .35s}
+.hullg.off{opacity:.05;pointer-events:none}
+.hullg:hover .hull{stroke:var(--muted)}
+.hullg.sel .hull{stroke:var(--accent);stroke-width:1.6}
+.hlabel{font:500 12px var(--font-body);fill:var(--muted);pointer-events:none}
+.hullg.sel .hlabel{fill:var(--fg)}
+.k-inst .shape{stroke-width:1.5}
+.k-thing .shape,.k-pill .shape{fill:var(--surface-2);stroke:var(--ts,var(--e-det));stroke-width:1.8}
+.tt-Activity{--ts:var(--t-activity)} .tt-MusicalActivity{--ts:var(--t-music)} .tt-Country{--ts:var(--t-country)}
+.tt-Material{--ts:var(--t-material)} .tt-Produce{--ts:var(--t-produce)} .tt-Animal{--ts:var(--t-animal)} .tt-Plant{--ts:var(--t-plant)}
+.k-ttype .shape{fill:var(--ts);stroke:var(--bg)}
+.itxt{font:700 10px var(--font-body);fill:var(--bg);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.ttxt{font:600 9.5px var(--font-body);fill:var(--fg);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.edge.type{stroke:var(--e-member);stroke-dasharray:4 4}
+.edge.rel{stroke:var(--e-det);stroke-width:1.5}
+.mk-type{fill:var(--e-member)} .mk-rel{fill:var(--e-det)}
+
+.wrap{position:relative;z-index:1}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+h1 span{background:linear-gradient(100deg,var(--accent) 0%,var(--accent) 40%,#fff6d6 50%,var(--accent) 60%,var(--accent) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s ease-in-out infinite}
+@keyframes shine{0%,30%{background-position:100% 0}70%,100%{background-position:0 0}}
+.node .body{transform-box:fill-box;transform-origin:center;transition:transform .55s cubic-bezier(.2,1.5,.4,1)}
+.node.off .body{transform:scale(.15)}
+.node.k-inst:hover .body,.node.k-thing:hover .body,.node.k-pill:hover .body{transform:scale(1.3)}
+.node.hl .body{animation:hlp 1s ease-in-out infinite}
+@keyframes hlp{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+.node.flash .shape{stroke:var(--fg);stroke-width:4}
+.edge.succ{stroke-dasharray:7 5;animation:flowA 1.4s linear infinite}
+.edge.hot{stroke-dasharray:8 6;animation:flowB .7s linear infinite}
+@keyframes flowA{to{stroke-dashoffset:-12}}
+@keyframes flowB{to{stroke-dashoffset:-14}}
+.pulse{fill:var(--accent);filter:drop-shadow(0 0 5px var(--accent));pointer-events:none}
+.instant,.instant *{transition:none!important}
+#snowbtn[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}h1 span{color:var(--accent);background:none}#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap">
+<header class="top">
+  <h1>Twelve Days, <span>Linked</span></h1>
+  <p class="lede">Each day succeeds the one before and has one gift-giving event: my true love gives, I receive. The event gives individuals (maid1, maid2, and so on). Each individual has a class and its own thing to do, like maid1 milking cow1. Slide through the days, click any node, or ask the graph a question.</p>
+</header>
+<main class="layout">
+  <section class="stage" aria-label="Knowledge graph">
+    <div class="controls">
+      <button class="btn" id="play" type="button">Play</button>
+      <input id="day" type="range" min="1" max="12" step="1" value="12" aria-label="Day of Christmas">
+      <span class="dayread" id="dayread" aria-live="polite"></span>
+      <button class="btn ghost" id="snowbtn" type="button" aria-pressed="true">Snow</button>
+    </div>
+    <div class="graph-scroll">
+    <svg id="graph" viewBox="0 0 1080 1112" role="group" aria-label="Knowledge graph of the twelve days of Christmas">
+      <defs id="defs"></defs>
+      <rect id="bg" width="1080" height="1112" fill="transparent"/>
+      <text class="colhead" x="58" y="26" text-anchor="middle">Days</text>
+      <text class="colhead" x="200" y="26" text-anchor="middle">Events</text>
+      <text class="colhead" x="330" y="26">Individuals and what they do</text>
+      <text class="colhead" x="715" y="26" text-anchor="middle">Classes</text>
+      <text class="colhead" x="872" y="26" text-anchor="middle">Broader</text>
+      <text class="colhead" x="1010" y="26" text-anchor="middle">Types of things</text>
+      <g id="gHull"></g><g id="gEdges"></g><g id="gNodes"></g><g id="gLabels"></g><g id="gFx"></g>
+    </svg>
+    </div>
+    <ul class="legend">
+      <li><span class="sw" style="background:var(--c-bird)"></span>Bird</li>
+      <li><span class="sw" style="background:var(--c-person)"></span>Person</li>
+      <li><span class="sw" style="background:var(--c-jewel)"></span>Jewellery</li>
+      <li><span class="sw ring" style="border-color:var(--t-activity)"></span>Thing, outlined in its type’s colour</li>
+      <li><span class="ln" style="border-color:var(--e-succ)"></span>succeeds</li>
+      <li><span class="ln dash" style="border-color:var(--e-member)"></span>rdf:type</li>
+      <li><span class="ln dash" style="border-color:var(--e-sub)"></span>subClassOf</li>
+      <li class="hint">Each box groups one event’s individuals. Its two outer lines stand for one gave and one rdf:type per individual. Click a box or an individual to see them separately. <button class="btn ghost" id="reset" type="button">Reset layout</button></li>
+    </ul>
+  </section>
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-inspect" data-tab="inspect" aria-selected="true">Inspect</button>
+      <button class="tab" role="tab" id="t-turtle" data-tab="turtle" aria-selected="false">Turtle</button>
+      <button class="tab" role="tab" id="t-ask" data-tab="ask" aria-selected="false">Ask</button>
+    </div>
+    <div class="pane" id="p-inspect" role="tabpanel"></div>
+    <div class="pane" id="p-turtle" role="tabpanel" hidden></div>
+    <div class="pane" id="p-ask" role="tabpanel" hidden></div>
+  </aside>
+</main>
+<footer>
+  <p>One HTML file, no dependencies beyond optional Google Fonts. Upload it as index.html to GitHub Pages, Netlify Drop or Cloudflare Pages to host it free. The namespace uses example.org; swap in your own before loading the Turtle anywhere real. The carol text is traditional; it was first printed in England in 1780.</p>
+</footer>
+<noscript><p>This page needs JavaScript to draw the graph.</p></noscript>
+</div>
+<script>
+(function(){
+'use strict';
+const SVGNS='http://www.w3.org/2000/svg', VBW=1080, VBH=1112;
+const Y=i=>118+(i-1)*84, SLOT=26;
+const X={day:58,tl:128,ev:200,me:272,hx:330,cls:715,sup:872,tt:1010},RAIL=930;
+const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+const DATES=[];
+for(let i=0;i<12;i++) DATES.push(i<7?{l:(25+i)+' Dec',md:'--12-'+(25+i)}:{l:(i-6)+' Jan',md:'--01-0'+(i-6)});
+
+// rel.mode 'each': every individual gets its own thing (maid1 -> cow1). 'shared': one thing for all (rings -> gold).
+// rel.t is the type of the thing (Activity, Material, ...).
+const S=[
+ {n:1,cls:'Partridge',cl:'Partridge',pre:'partridge',noun:'partridge',sup:'Bird',p:'xmas:perchedIn',
+  rel:{mode:'each',t:'Plant',pre:'tree',note:'The partridge\u2019s perch. The carol counts partridge and tree as one gift.'},note:'The only gift that arrives with its own tree.'},
+ {n:2,cls:'TurtleDove',cl:'Turtle dove',pre:'turtleDove',noun:'turtle doves',sup:'Bird',p:'xmas:symbolises',
+  rel:{mode:'shared',t:'Activity',id:'devotion',label:'Devotion',note:'Doves are a long-standing symbol of devoted love, which suits a courtship carol. Here devotion is typed as an activity.'},note:'The first pair in the carol.'},
+ {n:3,cls:'FrenchHen',cl:'French hen',pre:'frenchHen',noun:'French hens',sup:'Bird',p:'xmas:hasOrigin',
+  rel:{mode:'shared',t:'Country',id:'france',label:'France',note:'Taken from the word French in the carol. The carol gives no more than that.'},note:'The carol never says why they are French.'},
+ {n:4,cls:'CallingBird',cl:'Calling bird',pre:'callingBird',noun:'calling birds',sup:'Bird',alt:'colly bird',p:'xmas:isCalling',
+  rel:{mode:'each',t:'Activity',pre:'call',note:'One act of calling per bird.'},note:'Early printed versions say colly birds. Colly means coal-black, so blackbirds is the usual reading, though it is not certain.'},
+ {n:5,cls:'Ring',cl:'Ring',pre:'ring',noun:'gold rings',sup:'Jewellery',p:'xmas:hasMaterial',
+  rel:{mode:'shared',t:'Material',id:'gold',label:'Gold',note:'What the rings are made of. One material, shared by all five rings.'},note:'The only manufactured object among the gifts. One popular reading says the rings are ring-necked pheasants; that is folklore, not settled fact.'},
+ {n:6,cls:'Goose',cl:'Goose',pre:'goose',noun:'geese a-laying',sup:'Bird',p:'xmas:isLaying',
+  rel:{mode:'each',t:'Produce',pre:'egg',note:'Eggs are produce. Each goose lays her own.'},note:'A-laying means in the act of laying an egg.'},
+ {n:7,cls:'Swan',cl:'Swan',pre:'swan',noun:'swans a-swimming',sup:'Bird',p:'xmas:isSwimming',
+  rel:{mode:'shared',t:'Activity',id:'swimming',label:'Swimming',note:'One activity, shared by all seven swans. It is done in water.',
+   extra:{id:'water',label:'Water',p:'xmas:doneIn',t:'Material',note:'Where the swimming happens.'}},note:'The last of the birds. From day 8 on, the gifts are people.'},
+ {n:8,cls:'Maid',cl:'Maid',pre:'maid',noun:'maids a-milking',sup:'Person',p:'xmas:isMilking',
+  rel:{mode:'each',t:'Animal',pre:'cow',note:'Each maid milks her own cow.'},note:'The first people. From here on, every gift is busy doing something.'},
+ {n:9,cls:'Lady',cl:'Lady',pre:'lady',noun:'ladies dancing',sup:'Person',p:'xmas:isDancing',
+  rel:{mode:'shared',t:'Activity',id:'ladiesDance',label:'Dance',note:'One dance, danced by all nine ladies together.'},note:'Every day\u2019s event gives as many individuals as its day number. That regularity lets the graph compute totals.'},
+ {n:10,cls:'Lord',cl:'Lord',pre:'lord',noun:'lords a-leaping',sup:'Person',p:'xmas:isLeaping',
+  rel:{mode:'each',t:'Activity',pre:'leap',note:'One leap per lord.'},note:'Days 8 to 12 are all people at work or play.'},
+ {n:11,cls:'Piper',cl:'Piper',pre:'piper',noun:'pipers piping',sup:'Person',p:'xmas:isPiping',
+  rel:{mode:'each',t:'MusicalActivity',pre:'piping',note:'Each piper has his own piping, a musical activity.'},note:'With the drummers on day 12, they make up the band.'},
+ {n:12,cls:'Drummer',cl:'Drummer',pre:'drummer',noun:'drummers drumming',sup:'Person',p:'xmas:isDrumming',
+  rel:{mode:'each',t:'MusicalActivity',pre:'drumming',note:'Each drummer has his own drumming, a musical activity.'},note:'The last day. The recitation reaches 78 gifts in one go (1+2+\u2026+12).'}
+];
+const SUPN={Bird:'Six of the twelve classes are birds, all in the first seven days.',Person:'The last five classes are all people.',Jewellery:'Only one class is jewellery.'};
+const total=g=>g.n*(13-g.n);
+
+const nodes=[],byId={},edges=[],T=[];
+function add(o){o.x0=o.x;o.y0=o.y;nodes.push(o);byId[o.id]=o;return o;}
+const pillHW=r=>Math.round(r.label.length*3.5+10);
+const hullW=g=>Math.max(g.n*SLOT+2,g.rel.mode==='shared'&&!g.rel.extra?pillHW(g.rel)*2+8:0);
+const bTop=Y(1)-38,bBot=Y(12)+44,bMid=(bTop+bBot)/2,bH=(bBot-bTop)/2;
+add({id:'TrueLove',kind:'bar',cc:'TL',label:'My true love',x:X.tl,y:bMid,geom:{t:'r',hw:11,hh:bH},rdfType:'xmas:Agent',note:'The giver at every event. The carol never names them.'});
+add({id:'Me',kind:'bar',cc:'Me',label:'Me',x:X.me,y:bMid,geom:{t:'r',hw:11,hh:bH},rdfType:'xmas:Agent',note:'The recipient at every event, who sings in the first person.'});
+S.forEach(g=>{
+  const n=g.n,y=Y(n);g.hw=hullW(g);g.insts=[];g.things=[];g.eid='Event'+n;
+  add({id:'Day'+n,kind:'day',cc:'Day',day:n,n,label:'Day '+n,x:X.day,y,geom:{t:'r',hw:40,hh:18},rdfType:'xmas:Day',
+    props:[['xmas:dayNumber',String(n)],['xmas:calendarDay','"'+DATES[n-1].md+'"^^xsd:gMonthDay']]});
+  add({id:g.eid,kind:'event',cc:'Event',day:n,n,label:'Gift-giving, day '+n,chip:'Event '+n,x:X.ev,y,geom:{t:'c',r:15},rdfType:'xmas:GiftEvent',note:'On this day my true love gives, and I receive.'});
+  add({id:g.cls,kind:'class',cc:'cls',fam:g.sup,day:n,label:g.cl,x:X.cls,y,geom:{t:'r',hw:52,hh:15},rdfType:'rdfs:Class',alt:g.alt,
+    props:g.alt?[['skos:altLabel','"'+g.alt+'"@en']]:[],note:g.note,g});
+  for(let k=1;k<=n;k++){
+    const iid=g.pre+k,ix=X.hx+14+(k-1)*SLOT;
+    const inst=add({id:iid,kind:'inst',cc:'inst',fam:g.sup,day:n,n,k,label:iid,x:ix,y,geom:{t:'c',r:9},rdfType:'xmas:'+g.cls,g,fixed:true});
+    g.insts.push(inst);
+    if(g.rel.mode==='each'){
+      const tid=g.rel.pre+k;
+      const th=add({id:tid,kind:'thing',cc:'thing',tt:g.rel.t,day:n,k,label:tid,x:ix,y:y+30,geom:{t:'c',r:7},rdfType:'xmas:'+g.rel.t,note:g.rel.note,g,fixed:true});
+      g.things.push(th);inst.relId=tid;
+    }
+  }
+  if(g.rel.mode==='shared'){
+    const r=g.rel,ex=r.extra,cx0=ex?X.hx+53:X.hx+g.hw/2;
+    const th=add({id:r.id,kind:'pill',cc:'thing',tt:r.t,day:n,label:r.label,x:cx0,y:y+28,geom:{t:'r',hw:pillHW(r),hh:9},rdfType:'xmas:'+r.t,note:r.note,g,fixed:true});
+    g.things.push(th);g.insts.forEach(i=>{i.relId=r.id;});
+    if(ex){g.extraNode=add({id:ex.id,kind:'pill',cc:'thing',tt:ex.t,day:n,label:ex.label,x:X.hx+142,y:y+28,geom:{t:'r',hw:pillHW(ex),hh:9},rdfType:'xmas:'+ex.t,note:ex.note,g,fixed:true});}
+  }
+});
+['Bird','Person','Jewellery'].forEach(s=>{
+  const ch=nodes.filter(n=>n.kind==='class'&&n.fam===s);
+  add({id:s,kind:'super',cc:'sup',fam:s,label:s,x:X.sup,y:ch.reduce((a,n)=>a+n.y,0)/ch.length,geom:{t:'r',hw:46,hh:16},rdfType:'rdfs:Class',note:SUPN[s],children:ch});
+});
+// Types of things. Single-row types sit beside their row; Activity and MusicalActivity collect several rows on a rail at the right.
+const TTN={
+ Plant:{l:'Plant',n:'Living things that grow. Here, the partridge\u2019s pear tree.'},
+ Country:{l:'Country',n:'A country. Here, France.'},
+ Material:{l:'Material',n:'What something is made of. Gold, and the water the swans swim in.'},
+ Produce:{l:'Produce',n:'Things a farm produces. Here, eggs.'},
+ Animal:{l:'Animal',n:'Animals. Here, the cows.'},
+ Activity:{l:'Activity',n:'Anything that is being done: devotion, calling, swimming, dancing, leaping and, below it, making music.'},
+ MusicalActivity:{l:'Musical activity',n:'An activity that makes music. Piping and drumming.'}
+};
+const TT={};
+Object.keys(TTN).forEach(id=>{
+  const rows=S.filter(g=>g.rel.t===id),multi=id==='Activity'||id==='MusicalActivity';
+  let y,hw=44,hh=11;
+  if(id==='Activity'){y=Y(10)+30;hw=50;hh=15;}
+  else if(id==='MusicalActivity'){y=(Y(11)+Y(12))/2+30;hw=58;hh=15;}
+  else y=Y(rows[0].n)+30;
+  TT[id]={rows,multi};
+  add({id,kind:'ttype',cc:'tt',tt:id,day:Math.min.apply(null,rows.map(g=>g.n)),label:TTN[id].l,x:multi?X.tt:X.cls,y,geom:{t:'r',hw,hh},rdfType:'rdfs:Class',note:TTN[id].n});
+});
+// Triples between nodes. 'a' links an individual to its class node.
+S.forEach(g=>{
+  const n=g.n;
+  if(n>1)T.push(['Day'+n,'xmas:succeeds','Day'+(n-1)]);
+  T.push(['Day'+n,'xmas:hasEvent',g.eid],[g.eid,'xmas:giver','TrueLove'],[g.eid,'xmas:recipient','Me']);
+  g.insts.forEach(i=>{T.push([g.eid,'xmas:gave',i.id]);T.push([i.id,'a',g.cls]);T.push([i.id,g.p,i.relId]);});
+  g.things.forEach(t=>T.push([t.id,'a',g.rel.t]));
+  if(g.extraNode){T.push([g.rel.id,g.rel.extra.p,g.rel.extra.id]);T.push([g.rel.extra.id,'a',g.rel.extra.t]);}
+  T.push([g.cls,'rdfs:subClassOf',g.sup]);
+});
+T.push(['MusicalActivity','rdfs:subClassOf','Activity']);
+const vis=(n,N)=>n.kind==='bar'?true:n.kind==='super'?n.children.some(c=>c.day<=N):n.day<=N;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const $=id=>document.getElementById(id);
+const svg=$('graph'),gH=$('gHull'),gE=$('gEdges'),gN=$('gNodes'),gL=$('gLabels'),gFx=$('gFx');
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const state={day:12,sel:null,tab:'inspect',hl:[],playing:false,timer:null};
+function el(name,attrs,parent){const e=document.createElementNS(SVGNS,name);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+const place=n=>n.g_el.setAttribute('transform','translate('+n.x+' '+n.y+')');
+const KN={day:'Day',event:'Event',inst:'Individual',thing:'Thing',pill:'Thing',class:'Class',super:'Broader class',ttype:'Type of thing',bar:'Agent'};
+const kindName=n=>KN[n.kind];
+const rowOf=n=>(n.kind==='bar'||n.kind==='super')?0:n.day;
+
+['succ','has','giver','recipient','gave','type','sub','rel'].forEach(k=>{
+  const sz=k==='rel'?7:9;
+  const m=el('marker',{id:'mk-'+k,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:sz,markerHeight:sz,markerUnits:'userSpaceOnUse',orient:'auto'},$('defs'));
+  el('path',{class:'mk-'+k,d:'M0,0L10,5L0,10z'},m);
+});
+
+// hulls: one box per event, grouping its individuals
+S.forEach(g=>{
+  const y=Y(g.n),h=el('g',{class:'hullg'},gH);g.hullEl=h;
+  el('rect',{class:'hull',x:X.hx,y:y-35,width:g.hw,height:76,rx:10},h);
+  el('text',{class:'hlabel',x:X.hx+7,y:y-21},h).textContent=g.n+' '+g.noun;
+  h.addEventListener('click',()=>select(g.cls));
+});
+
+function buildNode(n){
+  const cls='node k-'+n.kind+' '+(n.fam?'fam-'+n.fam+' ':'')+'c-'+n.cc+(n.tt?' tt-'+n.tt:'');
+  const g=el('g',{class:cls,tabindex:0,role:'button','aria-label':n.label+' ('+kindName(n)+')'},gN);
+  el('title',{},g).textContent=n.label;n.g_el=g;
+  const gm=n.geom;
+  if(n.kind==='bar'){
+    el('rect',{class:'shape',x:-gm.hw,y:-gm.hh,width:gm.hw*2,height:gm.hh*2,rx:8},g);
+    el('text',{class:'agenthead',y:-gm.hh-12,style:'fill:var(--c-'+(n.cc==='TL'?'tl':'me')+')'},g).textContent=n.label;
+  }else if(n.kind==='day'){
+    el('rect',{class:'shape',x:-gm.hw,y:-gm.hh,width:gm.hw*2,height:gm.hh*2,rx:9},g);
+    const t=el('text',{class:'dtxt'},g);el('tspan',{},t).textContent='Day '+n.n;
+    el('tspan',{class:'dd',dx:6},t).textContent=DATES[n.n-1].l;
+  }else if(n.kind==='event'){
+    el('circle',{class:'shape',r:gm.r},g);el('text',{class:'etxt'},g).textContent='E'+n.n;
+  }else if(n.kind==='inst'){
+    el('circle',{class:'shape',r:gm.r},g);el('text',{class:'itxt'},g).textContent=n.k;
+  }else if(n.kind==='thing'){
+    el('circle',{class:'shape',r:gm.r},g);el('text',{class:'ttxt'},g).textContent=n.k;
+  }else if(n.kind==='ttype'){
+    el('rect',{class:'shape',x:-gm.hw,y:-gm.hh,width:gm.hw*2,height:gm.hh*2,rx:gm.hh>12?15:11},g);el('text',{class:'ntxt',style:'font-size:'+(gm.hh>12?13:12)+'px'},g).textContent=n.label;
+  }else if(n.kind==='pill'){
+    el('rect',{class:'shape',x:-gm.hw,y:-gm.hh,width:gm.hw*2,height:gm.hh*2,rx:9},g);el('text',{class:'ttxt',style:'font-size:11px'},g).textContent=n.label;
+  }else{
+    el('rect',{class:'shape',x:-gm.hw,y:-gm.hh,width:gm.hw*2,height:gm.hh*2,rx:15},g);
+    el('text',{class:'ntxt',style:n.kind==='super'?'font-size:14px':''},g).textContent=n.label;
+  }
+  const b=el('g',{class:'body'});while(g.firstChild)b.appendChild(g.firstChild);g.appendChild(b);n.body=b;
+  place(n);
+}
+function exitPt(n,ux,uy,gap){
+  const d=n.geom.t==='c'?n.geom.r:Math.min(n.geom.hw/(Math.abs(ux)||1e-9),n.geom.hh/(Math.abs(uy)||1e-9));
+  return [n.x+ux*(d+gap),n.y+uy*(d+gap)];
+}
+function between(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;return[exitPt(a,ux,uy,3),exitPt(b,-ux,-uy,5)];}
+function updateEdge(e){
+  if(e.poly){
+    const P=e.poly();e.pts=P;e.el.setAttribute('d','M'+P.map(q=>q[0]+' '+q[1]).join(' L'));
+    e.lab.setAttribute('x',(P[0][0]+P[1][0])/2);e.lab.setAttribute('y',(P[0][1]+P[1][1])/2-6);return;
+  }
+  const pp=e.geo?e.geo():between(byId[e.s],byId[e.t]),p1=pp[0],p2=pp[1];e.pts=pp;
+  e.el.setAttribute('x1',p1[0]);e.el.setAttribute('y1',p1[1]);e.el.setAttribute('x2',p2[0]);e.el.setAttribute('y2',p2[1]);
+  e.lab.setAttribute('x',(p1[0]+p2[0])/2);e.lab.setAttribute('y',(p1[1]+p2[1])/2-6);
+}
+function mkEdge(o){
+  o.el=el(o.poly?'path':'line',{class:'edge '+o.k,'marker-end':'url(#mk-'+o.k+')'},gE);
+  o.lab=el('text',{class:'elabel'},gL);o.lab.textContent=o.lt||o.p;edges.push(o);return o;
+}
+S.forEach(g=>{
+  const n=g.n,ids=g.insts.map(i=>i.id),Ev=byId[g.eid],cl=byId[g.cls],y=Y(n);
+  if(n>1)mkEdge({k:'succ',s:'Day'+n,t:'Day'+(n-1),p:'xmas:succeeds',day:n,ids:['Day'+n,'Day'+(n-1)]});
+  mkEdge({k:'has',s:'Day'+n,t:g.eid,p:'xmas:hasEvent',day:n,ids:['Day'+n,g.eid]});
+  mkEdge({k:'giver',p:'xmas:giver',day:n,ids:[g.eid,'TrueLove'],geo:()=>[[Ev.x-14,Ev.y+6],[byId.TrueLove.x+11+5,Ev.y+6]]});
+  mkEdge({k:'recipient',p:'xmas:recipient',day:n,ids:[g.eid,'Me'],geo:()=>[[Ev.x+14,Ev.y-6],[byId.Me.x-11-5,Ev.y-6]]});
+  mkEdge({k:'gave',p:'xmas:gave',lt:'xmas:gave ×'+n,day:n,ids:[g.eid].concat(ids),geo:()=>[[Ev.x+17,Ev.y],[X.hx-4,y]]});
+  mkEdge({k:'type',p:'a',lt:'rdf:type ×'+n,day:n,ids:[g.cls].concat(ids),geo:()=>{
+    const p1=[X.hx+g.hw+4,y],dx=cl.x-p1[0],dy=cl.y-p1[1],len=Math.hypot(dx,dy)||1;return[p1,exitPt(cl,-dx/len,-dy/len,5)];}});
+  mkEdge({k:'sub',s:g.cls,t:g.sup,p:'rdfs:subClassOf',day:n,ids:[g.cls,g.sup]});
+  g.insts.forEach(i=>{const tgt=byId[i.relId];
+    mkEdge({k:'rel',s:i.id,t:i.relId,p:g.p,day:n,ids:[i.id,i.relId],shared:g.rel.mode==='shared',first:i.k===1});});
+});
+// type edges for things: one per row, running to the type node
+Object.keys(TT).forEach(id=>{
+  const tn=byId[id];
+  TT[id].rows.forEach(g=>{
+    const y1=Y(g.n)+30,cnt=g.things.length;
+    mkEdge({k:'type',tt:true,p:'a',lt:'rdf:type'+(cnt>1?' \u00d7'+cnt:''),day:g.n,ids:[id].concat(g.things.map(t=>t.id)),
+      poly:()=>{const a=[X.hx+g.hw+4,y1],end=[tn.x-tn.geom.hw-5,tn.y];return TT[id].multi?[a,[RAIL,y1],[RAIL,tn.y],end]:[a,end];}});
+  });
+});
+mkEdge({k:'sub',s:'MusicalActivity',t:'Activity',p:'rdfs:subClassOf',day:11,ids:['MusicalActivity','Activity']});
+mkEdge({k:'rel',s:'swimming',t:'water',p:'xmas:doneIn',day:7,ids:['swimming','water']});
+nodes.forEach(buildNode);
+edges.forEach(updateEdge);
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function toSvg(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+nodes.forEach(n=>{
+  let st=null,moved=false;
+  n.g_el.addEventListener('pointerdown',ev=>{
+    if(ev.button>0)return;if(!n.fixed)n.g_el.setPointerCapture(ev.pointerId);
+    const p=toSvg(ev);st={px:ev.clientX,py:ev.clientY,dx:n.x-p.x,dy:n.y-p.y};moved=false;
+  });
+  n.g_el.addEventListener('pointermove',ev=>{
+    if(!st||n.fixed)return;if(!moved&&Math.hypot(ev.clientX-st.px,ev.clientY-st.py)<5)return;moved=true;
+    const p=toSvg(ev);n.x=clamp(p.x+st.dx,20,VBW-20);if(n.kind!=='bar')n.y=clamp(p.y+st.dy,20,VBH-20);
+    place(n);edges.forEach(updateEdge);
+  });
+  n.g_el.addEventListener('pointerup',ev=>{
+    if(!st)return;const m=moved;st=null;try{n.g_el.releasePointerCapture(ev.pointerId);}catch(x){}if(!m)select(n.id);
+  });
+  n.g_el.addEventListener('pointercancel',()=>{st=null;});
+  n.g_el.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();select(n.id);}});
+});
+$('bg').addEventListener('click',()=>{state.sel=null;refresh();});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&state.sel){state.sel=null;refresh();}});
+$('reset').addEventListener('click',()=>{nodes.forEach(n=>{n.x=n.x0;n.y=n.y0;place(n);});edges.forEach(updateEdge);});
+
+function applySel(){
+  const N=state.day,sn=state.sel?byId[state.sel]:null,row=sn?rowOf(sn):0;
+  nodes.forEach(n=>{n.g_el.classList.toggle('sel',n.id===state.sel);n.g_el.classList.toggle('hl',state.hl.indexOf(n.id)>-1);});
+  S.forEach(g=>{g.hullEl.classList.toggle('off',g.n>N);g.hullEl.classList.toggle('sel',row===g.n);});
+  edges.forEach(e=>{
+    const on=e.day<=N,hot=!!state.sel&&on&&e.ids.indexOf(state.sel)>-1;
+    e.el.classList.toggle('off',!on);e.el.classList.toggle('hot',hot);
+    e.lab.classList.toggle('show',hot&&(!e.shared||e.s===state.sel||e.first));
+  });
+  svg.classList.toggle('focus',!!state.sel);
+}
+let fxT=[];
+const later=(ms,f)=>{fxT.push(setTimeout(f,ms));};
+function clearFx(){fxT.forEach(clearTimeout);fxT=[];gFx.textContent='';}
+function reflow(){void svg.getBoundingClientRect();}
+function hideAll(){
+  svg.classList.add('instant');
+  nodes.forEach(n=>{n.shown=false;n.g_el.classList.add('off');n.g_el.style.transitionDelay='';n.body.style.transitionDelay='';});
+  edges.forEach(e=>{e.shown=false;e.el.classList.add('off');e.el.style.transitionDelay='';});
+  S.forEach(g=>{g.shown=false;g.hullEl.classList.add('off');g.hullEl.style.transitionDelay='';});
+  reflow();svg.classList.remove('instant');reflow();
+}
+function nodeDelay(n){
+  const g=S[(n.day||1)-1],base=0,m=g.n*60;
+  switch(n.kind){case 'event':return 300;case 'ttype':return 1300;case 'inst':return 800+(n.k-1)*60;case 'thing':return 900+(n.k-1)*60;
+    case 'pill':return 900+m/2;case 'class':return 800+m+250;case 'super':return 800+m+650;default:return 0;}
+}
+function edgeDelay(e){
+  if(e.tt)return 1300;
+  const m=S[e.day-1].n*60;
+  return ({succ:0,has:200,giver:500,recipient:500,gave:700,rel:1000,type:800+m+150,sub:800+m+550})[e.k]||0;
+}
+function pulse(e){
+  if(!e||!e.pts||RM)return;
+  const P=e.pts,seg=[];let L=0;
+  for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);seg.push(d);L+=d;}
+  const c=el('circle',{r:4.5,class:'pulse'},gFx),t0=performance.now(),dur=420+L*.9;
+  (function f(t){
+    const k=Math.min(1,Math.max(0,(t-t0)/dur)),q=k*k*(3-2*k);let d=q*L,i=0;
+    while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++;}
+    const u=seg[i]?d/seg[i]:0;
+    c.setAttribute('cx',P[i][0]+(P[i+1][0]-P[i][0])*u);c.setAttribute('cy',P[i][1]+(P[i+1][1]-P[i][1])*u);
+    c.setAttribute('opacity',k<.88?1:(1-k)/.12);
+    if(k<1)requestAnimationFrame(f);else c.remove();})(t0);
+}
+function flash(id){const n=byId[id];n.g_el.classList.add('flash');later(450,()=>n.g_el.classList.remove('flash'));}
+function setDay(N,mode){
+  clearFx();
+  state.day=N;$('day').value=N;$('dayread').textContent='Day '+N+' · '+DATES[N-1].l;
+  $('day').setAttribute('aria-valuetext','Day '+N+', '+DATES[N-1].l);
+  const anim=!RM&&(mode==='seq'||mode==='intro');
+  const base=n=>mode==='intro'?((n.day||1)-1)*150:0;
+  nodes.forEach(n=>{
+    const on=vis(n,N),isNew=on&&!n.shown;n.shown=on;
+    const d=(anim&&isNew)?(nodeDelay(n)+base(n))+'ms':'';
+    n.g_el.style.transitionDelay=d;n.body.style.transitionDelay=d;
+    n.g_el.classList.toggle('off',!on);
+  });
+  edges.forEach(e=>{
+    const on=e.day<=N,isNew=on&&!e.shown;e.shown=on;
+    e.el.style.transitionDelay=(anim&&isNew)?(edgeDelay(e)+(mode==='intro'?(e.day-1)*150:0))+'ms':'';
+  });
+  S.forEach(g=>{
+    const on=g.n<=N,isNew=on&&!g.shown;g.shown=on;
+    g.hullEl.style.transitionDelay=(anim&&isNew)?(650+(mode==='intro'?(g.n-1)*150:0))+'ms':'';
+  });
+  if(anim){
+    const clearD=(mode==='intro'?11*150:0)+3200;
+    later(clearD,()=>{nodes.forEach(n=>{n.g_el.style.transitionDelay='';n.body.style.transitionDelay='';});edges.forEach(e=>{e.el.style.transitionDelay='';});S.forEach(g=>{g.hullEl.style.transitionDelay='';});});
+  }
+  if(mode==='seq'&&!RM){
+    const g=S[N-1],m=g.n*60,ed=k=>edges.find(e=>e.day===N&&e.k===k);
+    later(100,()=>pulse(ed('succ')));
+    later(250,()=>pulse(ed('has')));
+    later(550,()=>{pulse(ed('giver'));pulse(ed('recipient'));flash('TrueLove');flash('Me');});
+    later(750,()=>pulse(ed('gave')));
+    later(1000,()=>edges.filter(e=>e.day===N&&e.k==='rel').forEach(pulse));
+    later(800+m+120,()=>pulse(ed('type')));
+    later(800+m+560,()=>pulse(ed('sub')));
+    later(1250,()=>edges.filter(e=>e.day===N&&e.tt).forEach(pulse));
+    later(1650,()=>edges.filter(e=>e.day===N&&e.s==='MusicalActivity').forEach(pulse));
+  }
+  if(state.sel&&!vis(byId[state.sel],N))state.sel=null;
+  refresh();
+}
+function select(id){state.sel=id;state.hl=[];showTab('inspect');refresh();}
+function refresh(){applySel();renderInspect();if(state.tab==='turtle')renderTurtle();}
+$('day').addEventListener('input',ev=>{stopPlay(false);const N=+ev.target.value;setDay(N,N===state.day+1?'seq':null);});
+function stopPlay(done){clearInterval(state.timer);state.playing=false;$('play').textContent=done?'Replay':'Play';}
+$('play').addEventListener('click',()=>{
+  if(state.playing){stopPlay(false);return;}
+  state.playing=true;$('play').textContent='Pause';state.sel=null;state.hl=[];
+  if(state.day>=12){hideAll();setDay(1,'seq');}
+  state.timer=setInterval(()=>{if(state.day>=12){stopPlay(true);return;}setDay(state.day+1,'seq');},RM?1100:3000);
+});
+/*JS2*/
+const chipTxt=n=>n.chip||n.label;
+const chip=id=>'<button class="chip" data-id="'+esc(id)+'">'+esc(chipTxt(byId[id]))+'</button>';
+const chips=a=>a.map(chip).join(' ');
+const dt=(k,v)=>'<dt>'+k+'</dt><dd>'+v+'</dd>';
+const pn=p=>p==='a'?'rdf:type':p;
+const outs=(id,N)=>T.filter(t=>t[0]===id&&vis(byId[t[2]],N));
+const ins=(id,N)=>T.filter(t=>t[2]===id&&vis(byId[t[0]],N));
+const under=s=>S.filter(g=>g.sup===s),sum=a=>a.reduce((s,g)=>s+total(g),0);
+const nInst=a=>a.reduce((s,g)=>s+g.n,0);
+
+var renderInspect=function(){
+  const N=state.day,box=$('p-inspect'),n=state.sel?byId[state.sel]:null;
+  if(!n){
+    let rows='';
+    for(let k=N;k>=1;k--){const g=S[k-1];rows+='<li><button class="row" data-id="'+g.cls+'"><b>'+k+'</b><span>'+esc(g.noun)+'</span><i>'+esc(g.cl)+' → '+g.sup+'</i>'+(k===N?'<span class="tag">new</span>':'')+'</button></li>';}
+    box.innerHTML='<h2>On the '+ORD[N-1]+' day</h2><p class="kind">'+DATES[N-1].l+' · my true love gave to me</p>'+
+      '<div class="stats"><span><b>'+(N*(N+1)/2)+'</b>individuals so far</span><span><b>'+(N*(N+1)*(N+2)/6)+'</b>gifts, repeats counted</span></div>'+
+      '<ul class="giftlist">'+rows+'</ul><p class="fine">Day '+N+'’s event gives '+N+' new individuals ('+S[N-1].pre+'1 to '+S[N-1].pre+N+'). The carol then repeats every earlier gift, which the graph does not store twice. Click a node or a row to see how it is connected.</p>';
+    return;
+  }
+  let h='<h2>'+esc(n.label)+'</h2><p class="kind">'+kindName(n)+(n.fam&&n.kind!=='super'?' · '+n.fam:'')+'</p>';
+  if(n.note)h+='<p class="note">'+esc(n.note)+'</p>';
+  let f='';
+  const g=n.g;
+  if(n.kind==='day')f+=dt('Date',DATES[n.n-1].l)+dt('Event',chip('Event'+n.n))+dt('Individuals given',n.n)+dt('Gifts that day',n.n*(n.n+1)/2);
+  else if(n.kind==='event')f+=dt('Gave',n.n+' individuals')+dt('Class',chip(g.cls))+dt('Day',chip('Day'+n.n));
+  else if(n.kind==='inst')f+=dt('Class',chip(g.cls))+dt('Broader',chip(g.sup))+dt('Given in',chip(g.eid))+dt('Thing',(g.rel.mode==='shared'?'shared: ':'own: ')+chip(n.relId));
+  else if(n.kind==='thing'||n.kind==='pill')f+=dt('Type',chip(n.tt))+dt('Linked from',chips(ins(n.id,N).filter(t=>t[1]!=='a').map(t=>t[0])));
+  else if(n.kind==='ttype')f+=dt('Things of this type',ins(n.id,N).filter(t=>t[1]==='a').length);
+  else if(n.kind==='class')f+=dt('Individuals',chips(g.insts.map(i=>i.id)))+dt('Counted',g.n+' × '+(13-g.n)+' days = '+total(g))+(n.alt?dt('Also called','<code>skos:altLabel</code> '+esc(n.alt)):'');
+  else if(n.kind==='super'){const cs=n.children.filter(c=>vis(c,N));f+=dt('Classes',chips(cs.map(c=>c.id)))+dt('Individuals',nInst(cs.map(c=>c.g)))+dt('Gifts, repeats counted',sum(cs.map(c=>c.g)));}
+  else if(n.kind==='bar')f+=dt('Events so far',N)+dt('Role',n.id==='TrueLove'?'<code>xmas:giver</code>':'<code>xmas:recipient</code>');
+  if(f)h+='<h3>Facts</h3><dl>'+f+'</dl>';
+  const o=outs(n.id,N),i=ins(n.id,N);
+  h+='<h3>Links</h3><div class="links">';
+  const grp=(list,dir)=>{const m={},ord=[];list.forEach(t=>{const key=t[1],other=dir?t[0]:t[2];if(!m[key]){m[key]=[];ord.push(key);}m[key].push(other);});
+    ord.forEach(p=>{const L=m[p];h+='<div>'+(dir?'← ':'→ ')+(dir?'':'<code>'+pn(p)+'</code> ')+(L.length>14?'<span class="fine">'+L.length+' nodes</span>':chips(L))+(dir?' <code>'+pn(p)+'</code>':'')+'</div>';});};
+  grp(o,false);grp(i,true);
+  h+='</div><p style="margin-top:14px"><button class="btn ghost" id="clr" type="button">Back to day summary</button></p>';
+  box.innerHTML=h;
+  const c=$('clr');if(c)c.addEventListener('click',()=>{state.sel=null;refresh();});
+}
+document.querySelector('.panel').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-id]');if(b&&byId[b.dataset.id]){if(!vis(byId[b.dataset.id],state.day))setDay(12);select(b.dataset.id);}
+});
+
+const PFX=['xmas <https://example.org/twelve-days/>','rdfs <http://www.w3.org/2000/01/rdf-schema#>','skos <http://www.w3.org/2004/02/skos/core#>','xsd <http://www.w3.org/2001/XMLSchema#>'];
+function stanza(n,N){
+  const lines=[['a',n.rdfType],['rdfs:label','"'+n.label+'"@en']].concat(n.props||[]);
+  const m={},ord=[];
+  T.forEach(t=>{if(t[0]!==n.id||t[1]==='a'||!vis(byId[t[2]],N))return;if(!m[t[1]]){m[t[1]]=[];ord.push(t[1]);}m[t[1]].push('xmas:'+t[2]);});
+  ord.forEach(p=>{const L=m[p],parts=[];for(let k=0;k<L.length;k+=4)parts.push(L.slice(k,k+4).join(', '));lines.push([p,parts.join(',\n            ')]);});
+  return lines.map((x,k)=>{const end=k===lines.length-1?' .':' ;';return k?'    '+x[0]+' '+x[1]+end:'xmas:'+n.id+' a '+x[1]+end;}).join('\n');
+}
+function turtleText(N){
+  let s='# Twelve Days, Linked: days 1 to '+N+'\n'+PFX.map(p=>'@prefix '+p.replace(' ',': ')+' .').join('\n')+'\n';
+  ['bar','day','event','inst','thing','pill','class','super','ttype'].forEach(k=>{
+    const L=nodes.filter(n=>n.kind===k&&vis(n,N));if(!L.length)return;
+    L.forEach(n=>{s+='\n'+stanza(n,N)+'\n';});
+  });
+  return s;
+}
+function hlTtl(s){
+  return esc(s).replace(/(@prefix)|(&quot;.*?&quot;(?:@en|\^\^xsd:\w+)?)|(&lt;.*?&gt;)|\b((?:xmas|rdfs|skos|xsd):[\w-]+)|(\s)(a)(?=\s)|(#.*)/g,
+    (m,kw,str,iri,pn_,sp,a,cm)=>kw?'<span class="t-kw">'+kw+'</span>':str?'<span class="t-str">'+str+'</span>':iri?'<span class="t-iri">'+iri+'</span>':pn_?'<span class="t-pn">'+pn_+'</span>':cm?'<span class="t-iri">'+cm+'</span>':sp+'<span class="t-kw">a</span>');
+}
+function renderTurtle(){
+  const txt=turtleText(state.day);
+  $('p-turtle').innerHTML='<p class="fine">Everything visible in the graph, as Turtle, one statement per individual. Move the slider and the file grows or shrinks with it.</p><div class="bar"><button class="btn" id="cp" type="button">Copy</button><button class="btn ghost" id="dl" type="button">Download .ttl</button></div><pre>'+hlTtl(txt)+'</pre>';
+  $('cp').addEventListener('click',()=>{
+    const done=()=>{$('cp').textContent='Copied';setTimeout(()=>{const b=$('cp');if(b)b.textContent='Copy';},1500);};
+    const fb=()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,fb);else fb();
+  });
+  $('dl').addEventListener('click',()=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/turtle'}));a.download='twelve-days.ttl';document.body.appendChild(a);a.click();a.remove();
+  });
+}
+
+const ids=a=>a.reduce((r,g)=>r.concat(g.insts.map(i=>i.id)),[]);
+const rids=a=>a.reduce((r,g)=>r.concat(g.things.map(i=>i.id)),[]);
+const EV='  ?day   xmas:dayNumber ?d ;\n         xmas:hasEvent  ?event .\n  ?event xmas:gave ?x .\n  ?x     a ?class .\n';
+const thingsOf=ts=>nodes.filter(n=>(n.kind==='thing'||n.kind==='pill')&&ts.indexOf(n.tt)>-1);
+const thingRange=g=>(g.rel.mode==='each'?g.rel.pre+'1 to '+g.rel.pre+g.n:g.rel.id)+'  \u2190 '+g.noun;
+const lines=a=>a.map(g=>g.n+' × '+(13-g.n)+' = '+total(g)+'   '+g.noun);
+const QS=[
+ {q:'Which individuals are birds?',s:'SELECT ?x WHERE {\n  ?x     a ?class .\n  ?class rdfs:subClassOf xmas:Bird .\n}',
+  r:()=>{const g=under('Bird');return{a:nInst(g)+' individuals are birds.',l:g.map(x=>x.pre+'1 to '+x.pre+x.n+'  ('+x.cl+')'),h:ids(g).concat(['Bird'])};}},
+ {q:'How many birds arrive in total?',s:'SELECT (SUM(13 - ?d) AS ?birds)\nWHERE {\n'+EV+'  ?class rdfs:subClassOf xmas:Bird .\n}',
+  r:()=>{const g=under('Bird');return{a:sum(g)+' birds.',l:lines(g),h:ids(g).concat(['Bird'])};}},
+ {q:'How many people arrive in total?',s:'SELECT (SUM(13 - ?d) AS ?people)\nWHERE {\n'+EV+'  ?class rdfs:subClassOf xmas:Person .\n}',
+  r:()=>{const g=under('Person');return{a:sum(g)+' people.',l:lines(g),h:ids(g).concat(['Person'])};}},
+ {q:'What is made of gold?',s:'SELECT ?x WHERE {\n  ?x xmas:hasMaterial xmas:gold .\n}',
+  r:()=>{const g=S[4];return{a:g.n+' individuals: the gold rings.',l:g.insts.map(i=>i.id+' → gold'),h:ids([g]).concat(['gold'])};}},
+ {q:'Which maid milks which cow?',s:'SELECT ?maid ?cow WHERE {\n  ?maid a xmas:Maid ;\n        xmas:isMilking ?cow .\n}',
+  r:()=>{const g=S[7];return{a:g.n+' maids, '+g.n+' cows.',l:g.insts.map(i=>i.id+' → '+i.relId),h:ids([g]).concat(rids([g]))};}},
+ {q:'Which things are activities?',s:'SELECT ?x WHERE {\n  ?x a ?type .\n  ?type rdfs:subClassOf* xmas:Activity .\n}',
+  r:()=>{const L=thingsOf(['Activity','MusicalActivity']),gs=S.filter(g=>g.rel.t==='Activity'||g.rel.t==='MusicalActivity');
+    return{a:L.length+' things are activities.',l:gs.map(thingRange),h:L.map(n=>n.id).concat(['Activity','MusicalActivity'])};}},
+ {q:'Which things are musical activities?',s:'SELECT ?x WHERE {\n  ?x a xmas:MusicalActivity .\n}',
+  r:()=>{const L=thingsOf(['MusicalActivity']),gs=S.filter(g=>g.rel.t==='MusicalActivity');
+    return{a:L.length+' things: the piping and the drumming.',l:gs.map(thingRange).concat(['Musical activity is a subclass of Activity, so these count as activities too.']),h:L.map(n=>n.id).concat(['MusicalActivity'])};}},
+ {q:'What is done in water?',s:'SELECT ?activity WHERE {\n  ?activity xmas:doneIn xmas:water .\n}',
+  r:()=>{const g=S[6];return{a:'Swimming.',l:['All '+g.n+' swans share it.'],h:ids([g]).concat(['swimming','water'])};}},
+ {q:'What are eggs, gold and France?',s:'SELECT ?x ?type WHERE {\n  VALUES ?type { xmas:Produce xmas:Material xmas:Country }\n  ?x a ?type .\n}',
+  r:()=>({a:'Produce, a material and a country.',l:['egg1 to egg6  \u2192 Produce','gold  \u2192 Material','france  \u2192 Country','water  \u2192 Material'],h:['Produce','Material','Country','gold','france','water'].concat(S[5].things.map(t=>t.id))})},
+ {q:'Who gives, and who receives?',s:'SELECT ?giver ?recipient (COUNT(?event) AS ?events)\nWHERE {\n  ?event xmas:giver ?giver ;\n         xmas:recipient ?recipient .\n}\nGROUP BY ?giver ?recipient',
+  r:()=>({a:'My true love gives, and I receive.',l:['12 events, one per day.'],h:['TrueLove','Me']})},
+ {q:'Which class arrives most often?',s:'SELECT ?class (SUM(13 - ?d) AS ?total)\nWHERE {\n'+EV+'}\nGROUP BY ?class\nORDER BY DESC(?total)\nLIMIT 2',
+  r:()=>{const g=S.slice().sort((a,b)=>total(b)-total(a)).slice(0,2);return{a:'A tie at '+total(g[0])+' each.',l:g.map(x=>x.cl+': '+x.n+' × '+(13-x.n)+' = '+total(x)),h:ids(g).concat(g.map(x=>x.cls))};}},
+ {q:'How many gifts in the whole carol?',s:'SELECT (SUM(13 - ?d) AS ?everything)\nWHERE {\n  ?day   xmas:dayNumber ?d ;\n         xmas:hasEvent  ?event .\n  ?event xmas:gave ?x .\n}',
+  r:()=>({a:sum(S)+' gifts.',l:['The usual count, with repeats. There are only '+nInst(S)+' individuals.'],h:['TrueLove','Me']})}
+];
+$('p-ask').innerHTML='<p class="fine">Pick a question. The SPARQL is what you would run against the Turtle in a triple store.</p><div class="qs">'+QS.map((x,i)=>'<button class="chip" data-q="'+i+'">'+esc(x.q)+'</button>').join('')+'</div><div id="askOut"></div>';
+$('p-ask').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-q]');if(!b)return;const x=QS[+b.dataset.q],r=x.r();
+  state.sel=null;setDay(12);state.hl=r.h;applySel();
+  $('askOut').innerHTML='<p class="answer">'+esc(r.a)+'</p><ul>'+r.l.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><pre>'+esc(x.s)+'</pre><p class="fine">Computed in this page from the same data. Prefixes are in the Turtle tab. Each individual is stored once, on the day it first appears. The carol repeats it every day after, so 13 − ?d counts how many days it is given, from its first day through day 12.</p>';
+});
+function showTab(t){
+  state.tab=t;if(t!=='ask')state.hl=[];
+  ['inspect','turtle','ask'].forEach(k=>{$('t-'+k).setAttribute('aria-selected',k===t);$('p-'+k).hidden=k!==t;});
+  if(t==='turtle')renderTurtle();applySel();
+}
+document.querySelector('.tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b)showTab(b.dataset.tab);});
+// count-up for the day summary numbers
+let prevStats=[0,0];
+function countUp(){
+  const bs=$('p-inspect').querySelectorAll('.stats b');if(!bs.length)return;
+  const to=[].map.call(bs,b=>+b.textContent),from=prevStats.slice();prevStats=to;
+  if(RM)return;const t0=performance.now(),dur=700;
+  (function f(t){const k=Math.min(1,(t-t0)/dur),q=1-Math.pow(1-k,3);
+    [].forEach.call(bs,(b,i)=>{if(b.isConnected)b.textContent=Math.round(from[i]+(to[i]-from[i])*q);});
+    if(k<1)requestAnimationFrame(f);})(t0);
+}
+const _ri=renderInspect;renderInspect=function(){_ri();if(!state.sel)countUp();};
+// snow
+const cv=$('snow'),cx=cv.getContext('2d');let flakes=[],snowOn=!RM,raf=0;
+function sizeSnow(){cv.width=innerWidth;cv.height=innerHeight;}
+function mkFlakes(){flakes=[];const c=Math.round(Math.min(90,innerWidth/14));for(let i=0;i<c;i++)flakes.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:.8+Math.random()*1.7,v:.3+Math.random()*.9,p:Math.random()*6.28});}
+function snowLoop(t){
+  if(!snowOn||document.hidden){raf=0;cx.clearRect(0,0,cv.width,cv.height);return;}
+  cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(233,238,251,.5)';
+  flakes.forEach(f=>{f.y+=f.v;f.x+=Math.sin(t/1200+f.p)*.35;if(f.y>cv.height+4){f.y=-4;f.x=Math.random()*cv.width;}
+    cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill();});
+  raf=requestAnimationFrame(snowLoop);
+}
+function startSnow(){if(!raf&&snowOn)raf=requestAnimationFrame(snowLoop);}
+sizeSnow();mkFlakes();window.addEventListener('resize',()=>{sizeSnow();mkFlakes();});
+document.addEventListener('visibilitychange',startSnow);
+$('snowbtn').setAttribute('aria-pressed',String(snowOn));
+$('snowbtn').addEventListener('click',()=>{snowOn=!snowOn;$('snowbtn').setAttribute('aria-pressed',String(snowOn));if(snowOn)startSnow();});
+if(RM)$('snowbtn').hidden=true;
+startSnow();
+hideAll();
+setDay(12,'intro');
+})();
+</script>
+</body>
+</html>
