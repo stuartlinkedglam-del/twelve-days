@@ -207,7 +207,7 @@ h1 span{background:linear-gradient(100deg,var(--accent) 0%,var(--accent) 40%,#ff
   </aside>
 </main>
 <footer>
-  <p>One HTML file, no dependencies beyond optional Google Fonts. Upload it as index.html to GitHub Pages, Netlify Drop or Cloudflare Pages to host it free. The namespace uses example.org; swap in your own before loading the Turtle anywhere real. The carol text is traditional; it was first printed in England in 1780.</p>
+  <p>One HTML file, no dependencies beyond optional Google Fonts. Upload it as index.html to GitHub Pages, Netlify Drop or Cloudflare Pages to host it free. The Turtle export uses a relative namespace, <code>@prefix xmas: &lt;#&gt;</code>, anchored by <code>@base</code> to this page’s own address, so every IRI resolves to <code>https://stuartlinkedglam-del.github.io/twelve-days/#…</code>. The carol text is traditional; it was first printed in England in 1780.</p>
 </footer>
 <noscript><p>This page needs JavaScript to draw the graph.</p></noscript>
 </div>
@@ -618,7 +618,8 @@ document.querySelector('.panel').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-id]');if(b&&byId[b.dataset.id]){if(!vis(byId[b.dataset.id],state.day))setDay(12);select(b.dataset.id);}
 });
 
-const PFX=['xmas <https://example.org/twelve-days/>','rdfs <http://www.w3.org/2000/01/rdf-schema#>','skos <http://www.w3.org/2004/02/skos/core#>','xsd <http://www.w3.org/2001/XMLSchema#>','owl <http://www.w3.org/2002/07/owl#>','wd <http://www.wikidata.org/entity/>'];
+const BASE='https://stuartlinkedglam-del.github.io/twelve-days/';
+const PFX=['xmas <#>','rdfs <http://www.w3.org/2000/01/rdf-schema#>','skos <http://www.w3.org/2004/02/skos/core#>','xsd <http://www.w3.org/2001/XMLSchema#>','owl <http://www.w3.org/2002/07/owl#>','wd <http://www.wikidata.org/entity/>'];
 function stanza(n,N){
   const W=n.wd,typed=W&&W.m==='type';
   const lines=[['a',n.rdfType+(typed?', wd:'+W.q:'')],['rdfs:label','"'+n.label+'"@en']].concat(n.props||[]);
@@ -629,7 +630,7 @@ function stanza(n,N){
   return lines.map((x,k)=>{const end=k===lines.length-1?' .':' ;';return k?'    '+x[0]+' '+x[1]+end:'xmas:'+n.id+' a '+x[1]+end;}).join('\n');
 }
 function turtleText(N){
-  let s='# Twelve Days, Linked: days 1 to '+N+'\n'+PFX.map(p=>'@prefix '+p.replace(' ',': ')+' .').join('\n')+'\n';
+  let s='# Twelve Days, Linked: days 1 to '+N+'\n@base <'+BASE+'> .\n'+PFX.map(p=>'@prefix '+p.replace(' ',': ')+' .').join('\n')+'\n';
   ['bar','day','event','inst','thing','pill','class','super','ttype'].forEach(k=>{
     const L=nodes.filter(n=>n.kind===k&&vis(n,N));if(!L.length)return;
     L.forEach(n=>{s+='\n'+stanza(n,N)+'\n';});
@@ -637,7 +638,7 @@ function turtleText(N){
   return s;
 }
 function hlTtl(s){
-  return esc(s).replace(/(@prefix)|(&quot;.*?&quot;(?:@en|\^\^xsd:\w+)?)|(&lt;.*?&gt;)|\b((?:xmas|rdfs|skos|xsd|owl|wd):[\w-]+)|(\s)(a)(?=\s)|(#.*)/g,
+  return esc(s).replace(/(@prefix|@base)|(&quot;.*?&quot;(?:@en|\^\^xsd:\w+)?)|(&lt;.*?&gt;)|\b((?:xmas|rdfs|skos|xsd|owl|wd):[\w-]+)|(\s)(a)(?=\s)|(#.*)/g,
     (m,kw,str,iri,pn_,sp,a,cm)=>kw?'<span class="t-kw">'+kw+'</span>':str?'<span class="t-str">'+str+'</span>':iri?'<span class="t-iri">'+iri+'</span>':pn_?'<span class="t-pn">'+pn_+'</span>':cm?'<span class="t-iri">'+cm+'</span>':sp+'<span class="t-kw">a</span>');
 }
 function renderTurtle(){
